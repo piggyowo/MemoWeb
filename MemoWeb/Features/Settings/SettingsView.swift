@@ -257,7 +257,7 @@ struct SettingsView: View {
                 Text("MemoWeb")
                     .font(.headline.weight(.bold))
                 Spacer()
-                Text("v2.0.0")
+                Text("v2.0.1")
                     .font(.caption.weight(.bold))
                     .foregroundStyle(currentTheme.primary)
                     .padding(.horizontal, 9)

@@ -50,17 +50,24 @@ struct RootShellView: View {
         ZStack(alignment: .bottom) {
             AmbientBackground(theme: theme)
 
-            Group {
-                switch selectedTab {
-                case .home:
-                    HomeView(theme: theme, showAddSheet: $showAddSheet)
-                case .collections:
-                    CollectionsView(theme: theme)
-                case .settings:
-                    SettingsView()
-                }
+            // Keep all three NavigationStack tabs alive in memory to eliminate
+            // UISearchController/NavigationStack teardown freezes and preserve scroll state.
+            ZStack {
+                HomeView(theme: theme, showAddSheet: $showAddSheet)
+                    .opacity(selectedTab == .home ? 1 : 0)
+                    .allowsHitTesting(selectedTab == .home)
+                    .accessibilityHidden(selectedTab != .home)
+
+                CollectionsView(theme: theme)
+                    .opacity(selectedTab == .collections ? 1 : 0)
+                    .allowsHitTesting(selectedTab == .collections)
+                    .accessibilityHidden(selectedTab != .collections)
+
+                SettingsView()
+                    .opacity(selectedTab == .settings ? 1 : 0)
+                    .allowsHitTesting(selectedTab == .settings)
+                    .accessibilityHidden(selectedTab != .settings)
             }
-            .transition(.opacity.combined(with: .scale(scale: 0.99)))
 
             VStack(spacing: 10) {
                 if let message = toastCenter.current {

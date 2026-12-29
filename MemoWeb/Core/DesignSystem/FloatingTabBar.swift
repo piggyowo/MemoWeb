@@ -48,9 +48,7 @@ struct FloatingTabBar: View {
                     Button {
                         guard selectedTab != tab else { return }
                         Haptics.soft()
-                        withAnimation(MemoTokens.Motion.snappy) {
-                            selectedTab = tab
-                        }
+                        selectedTab = tab
                     } label: {
                         HStack(spacing: 6) {
                             Image(systemName: isSelected ? tab.selectedImage : tab.systemImage)
@@ -77,7 +75,8 @@ struct FloatingTabBar: View {
                 }
             }
             .padding(6)
-            .glassCard(cornerRadius: MemoTokens.Radius.tabBar, opacity: 0.62)
+            .animation(MemoTokens.Motion.snappy, value: selectedTab)
+            .glassCard(cornerRadius: MemoTokens.Radius.tabBar, opacity: 0.62, liveMaterial: true)
 
             Button {
                 Haptics.medium()

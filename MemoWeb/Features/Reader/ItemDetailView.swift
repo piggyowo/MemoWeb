@@ -197,13 +197,14 @@ struct ItemDetailView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 28)
             } else {
-                ForEach(item.cleanBodyText.components(separatedBy: "\n\n"), id: \.self) { para in
-                    if !para.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        Text(para)
-                            .font(.system(size: 16))
-                            .lineSpacing(6.5)
-                            .textSelection(.enabled)
-                    }
+                let paragraphs = item.cleanBodyText
+                    .components(separatedBy: "\n\n")
+                    .filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+                ForEach(Array(paragraphs.enumerated()), id: \.offset) { _, para in
+                    Text(para)
+                        .font(.system(size: 16))
+                        .lineSpacing(6.5)
+                        .textSelection(.enabled)
                 }
             }
         }

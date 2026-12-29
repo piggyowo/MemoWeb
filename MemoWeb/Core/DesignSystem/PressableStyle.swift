@@ -138,7 +138,7 @@ struct ToastBannerView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
-        .glassCard(cornerRadius: MemoTokens.Radius.pill, opacity: 0.78)
+        .glassCard(cornerRadius: MemoTokens.Radius.pill, opacity: 0.78, liveMaterial: true)
         .padding(.horizontal, 18)
     }
 }

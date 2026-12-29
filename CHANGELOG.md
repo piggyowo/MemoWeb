@@ -2,6 +2,14 @@
 
 All notable changes to MemoWeb will be documented in this file.
 
+## [2.0.1] - 2026-12-29
+
+### Fixed
+- **彻底修复切换 Tab 后卡死的问题**：`RootShellView` 改为常驻 `ZStack`（避免反复销毁重建 `NavigationStack` + `.searchable` + `@Query` 触发的 iOS 死锁与卡顿），同时保留滚动位置。
+- **大幅降低 GPU 开销**：`AmbientBackground` 去掉 3 个超大半径 `.blur(radius: 72~90)` 离屏模糊，改用零开销柔和 `RadialGradient`；`glassCard` 仅在悬浮导航栏与 Toast 上启用实时 `.ultraThinMaterial`，列表卡片改为高质感半透明层叠表面，滑动丝滑流畅。
+- **动画范围收敛**：`FloatingTabBar` 的 `matchedGeometryEffect` 仅作用于胶囊导航栏内部，不再驱动整页视图重排。
+- **修复纯净阅读器重复段落 ID 隐患**：改用索引作为 `ForEach` 稳定标识。
+
 ## [2.0.0] - 2026-12-29
 
 ### Added
