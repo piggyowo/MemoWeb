@@ -22,8 +22,16 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Show Xcode version
+      - name: Select best installed Xcode (prefer Xcode 26 for Liquid Glass)
         run: |
+          ls -d /Applications/Xcode*.app || true
+          XCODE26=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$XCODE26" ]; then
+            echo "Selecting $XCODE26 for native iOS 26 Liquid Glass SDK"
+            sudo xcode-select -s "$XCODE26/Contents/Developer"
+          else
+            echo "Xcode 26 not preinstalled on this runner; using default Xcode"
+          fi
           xcodebuild -version
           xcode-select -p
 

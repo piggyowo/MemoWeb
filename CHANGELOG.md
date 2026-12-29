@@ -2,6 +2,17 @@
 
 All notable changes to MemoWeb will be documented in this file.
 
+## [2.1.0] - 2026-12-29
+
+### Changed
+- **全面对齐轻哩（LiLite）原生架构**：
+  - 移除手搓假 `FloatingTabBar`，回归纯原生 `TabView` + `NavigationStack`，天然拥有系统级切换动画、手势返回与滚动边缘玻璃，彻底消除卡顿与死锁。
+  - 引入 `MemoGlass`（对标 LiLite `NativeGlass.swift`）：**玻璃只用在控件层，阅读与卡片表面保持干净利落**；iOS 26+ 自动启用原生 `.glassEffect()`，iOS 17–18 自动回退到系统材质。
+  - 对齐轻哩圆角规范：`cardRadius = 18`、`panelRadius = 26`、`thumbRadius = 10`。
+  - Toast 改为对标 LiLite `AppToast.swift` 的**顶部滑落玻璃胶囊**（`.snappy(duration: 0.35)`、不拦截手势）。
+  - 复用静态 `RelativeDateTimeFormatter`（对标 LiLite 性能审计建议）。
+  - GitHub Actions 工作流自动探测并优先选用 **Xcode 26**（若镜像预装）以启用原生 iOS 26 Liquid Glass SDK。
+
 ## [2.0.1] - 2026-12-29
 
 ### Fixed

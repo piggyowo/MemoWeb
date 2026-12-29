@@ -131,11 +131,15 @@ final class WebItem {
         URL(string: urlString)
     }
 
-    var formattedDate: String {
+    private static let relativeFormatter: RelativeDateTimeFormatter = {
         let formatter = RelativeDateTimeFormatter()
         formatter.locale = Locale(identifier: "zh_CN")
         formatter.unitsStyle = .short
-        return formatter.localizedString(for: createdAt, relativeTo: Date())
+        return formatter
+    }()
+
+    var formattedDate: String {
+        Self.relativeFormatter.localizedString(for: createdAt, relativeTo: Date())
     }
 }
 

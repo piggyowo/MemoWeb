@@ -31,6 +31,7 @@ struct MemoWebApp: App {
                 .tint(theme.primary)
                 .preferredColorScheme(preferredScheme)
                 .environmentObject(toastCenter)
+                .memoToastHost()
                 .onAppear {
                     SampleData.seedIfNeeded(context: sharedModelContainer.mainContext)
                 }
@@ -39,48 +40,35 @@ struct MemoWebApp: App {
     }
 }
 
+/// Pure native SwiftUI `TabView` following LiLite's architecture:
+/// - Zero freezes or UIKit navigation teardown bugs
+/// - Automatic system Liquid Glass TabBar on iOS 26+
+/// - Automatic scroll-edge glass and smooth native transitions
 struct RootShellView: View {
-    @EnvironmentObject private var toastCenter: ToastCenter
     let theme: AppThemeColor
 
     @State private var selectedTab: MemoTab = .home
     @State private var showAddSheet = false
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            AmbientBackground(theme: theme)
-
-            // Keep all three NavigationStack tabs alive in memory to eliminate
-            // UISearchController/NavigationStack teardown freezes and preserve scroll state.
-            ZStack {
-                HomeView(theme: theme, showAddSheet: $showAddSheet)
-                    .opacity(selectedTab == .home ? 1 : 0)
-                    .allowsHitTesting(selectedTab == .home)
-                    .accessibilityHidden(selectedTab != .home)
-
-                CollectionsView(theme: theme)
-                    .opacity(selectedTab == .collections ? 1 : 0)
-                    .allowsHitTesting(selectedTab == .collections)
-                    .accessibilityHidden(selectedTab != .collections)
-
-                SettingsView()
-                    .opacity(selectedTab == .settings ? 1 : 0)
-                    .allowsHitTesting(selectedTab == .settings)
-                    .accessibilityHidden(selectedTab != .settings)
-            }
-
-            VStack(spacing: 10) {
-                if let message = toastCenter.current {
-                    ToastBannerView(message: message, theme: theme) {
-                        toastCenter.dismiss()
-                    }
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+        TabView(selection: $selectedTab) {
+            HomeView(theme: theme, showAddSheet: $showAddSheet)
+                .tabItem {
+                    Label("发现", systemImage: "sparkles")
                 }
+                .tag(MemoTab.home)
 
-                FloatingTabBar(selectedTab: $selectedTab, theme: theme) {
-                    showAddSheet = true
+            CollectionsView(theme: theme)
+                .tabItem {
+                    Label("合集", systemImage: "square.stack.3d.up")
                 }
-            }
+                .tag(MemoTab.collections)
+
+            SettingsView()
+                .tabItem {
+                    Label("设置", systemImage: "gearshape")
+                }
+                .tag(MemoTab.settings)
         }
         .sheet(isPresented: $showAddSheet) {
             AddLinkSheet(theme: theme)

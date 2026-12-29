@@ -27,11 +27,7 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    Text("设置")
-                        .font(.system(size: 32, weight: .bold, design: .rounded))
-                        .padding(.top, 8)
-
+                VStack(alignment: .leading, spacing: 18) {
                     appearanceCard
                     aiEngineCard
                     backupCard
@@ -41,8 +37,9 @@ struct SettingsView: View {
                 }
                 .padding(.horizontal, MemoTokens.Space.md)
             }
-            .background(Color.clear)
-            .navigationBarTitleDisplayMode(.inline)
+            .background(Color(.systemGroupedBackground))
+            .navigationTitle("设置")
+            .navigationBarTitleDisplayMode(.large)
             .sheet(isPresented: $showExportSheet) {
                 NavigationStack {
                     ScrollView {
@@ -257,7 +254,7 @@ struct SettingsView: View {
                 Text("MemoWeb")
                     .font(.headline.weight(.bold))
                 Spacer()
-                Text("v2.0.1")
+                Text("v2.1.0")
                     .font(.caption.weight(.bold))
                     .foregroundStyle(currentTheme.primary)
                     .padding(.horizontal, 9)

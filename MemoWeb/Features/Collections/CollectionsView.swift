@@ -47,11 +47,7 @@ struct CollectionsView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
-                    Text("合集")
-                        .font(.system(size: 32, weight: .bold, design: .rounded))
-                        .padding(.top, 8)
-
+                VStack(alignment: .leading, spacing: 20) {
                     HStack(spacing: 12) {
                         statusTile(title: "未读", count: items.filter { !$0.isRead && !$0.isArchived }.count, icon: "tray.full.fill", color: theme.primary) {
                             activeFilter = .unread
@@ -134,8 +130,9 @@ struct CollectionsView: View {
                 }
                 .padding(.horizontal, MemoTokens.Space.md)
             }
-            .background(Color.clear)
-            .navigationBarTitleDisplayMode(.inline)
+            .background(Color(.systemGroupedBackground))
+            .navigationTitle("合集")
+            .navigationBarTitleDisplayMode(.large)
             .navigationDestination(item: $activeFilter) { filter in
                 FilteredListView(filter: filter, allItems: items, theme: theme)
             }
@@ -182,29 +179,26 @@ struct FilteredListView: View {
     }
 
     var body: some View {
-        ZStack {
-            AmbientBackground(theme: theme)
-            ScrollView {
-                if matched.isEmpty {
-                    ContentUnavailableView("暂无内容", systemImage: "tray", description: Text("这个分类下还没有收藏。"))
-                        .padding(.top, 80)
-                } else {
-                    LazyVStack(spacing: 14) {
-                        ForEach(matched) { item in
-                            Button {
-                                Haptics.light()
-                                selectedItem = item
-                            } label: {
-                                AdaptiveWebCard(item: item)
-                            }
-                            .buttonStyle(ScalePressButtonStyle(scale: 0.985))
+        ScrollView {
+            if matched.isEmpty {
+                ContentUnavailableView("暂无内容", systemImage: "tray", description: Text("这个分类下还没有收藏。"))
+                    .padding(.top, 80)
+            } else {
+                LazyVStack(spacing: 12) {
+                    ForEach(matched) { item in
+                        Button {
+                            Haptics.light()
+                            selectedItem = item
+                        } label: {
+                            AdaptiveWebCard(item: item)
                         }
+                        .buttonStyle(ScalePressButtonStyle(scale: 0.985))
                     }
-                    .padding(MemoTokens.Space.md)
-                    .padding(.bottom, MemoTokens.Space.tabBarBottomInset)
                 }
+                .padding(MemoTokens.Space.md)
             }
         }
+        .background(Color(.systemGroupedBackground))
         .navigationTitle(filter.title)
         .sheet(item: $selectedItem) { item in
             ItemDetailView(item: item, theme: theme)

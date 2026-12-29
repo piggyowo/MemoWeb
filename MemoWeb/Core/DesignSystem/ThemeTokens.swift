@@ -3,8 +3,10 @@ import UIKit
 
 enum MemoTokens {
     enum Radius {
-        static let card: CGFloat = 24
-        static let inner: CGFloat = 16
+        static let card: CGFloat = 18
+        static let panel: CGFloat = 26
+        static let thumb: CGFloat = 10
+        static let inner: CGFloat = 14
         static let pill: CGFloat = 999
         static let tabBar: CGFloat = 32
     }
@@ -15,7 +17,7 @@ enum MemoTokens {
         static let md: CGFloat = 16
         static let lg: CGFloat = 22
         static let xl: CGFloat = 28
-        static let tabBarBottomInset: CGFloat = 108
+        static let tabBarBottomInset: CGFloat = 28
     }
 
     enum Motion {

@@ -25,42 +25,39 @@ struct AddLinkSheet: View {
 
     var body: some View {
         NavigationStack {
-            ZStack {
-                AmbientBackground(theme: theme)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    inputCard
 
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 18) {
-                        inputCard
-
-                        if let duplicateItem {
-                            HStack(spacing: 10) {
-                                Image(systemName: "info.circle.fill")
-                                    .foregroundStyle(.orange)
-                                Text("链接已在库中：\(duplicateItem.title)")
-                                    .font(.caption.weight(.medium))
-                                    .lineLimit(1)
-                            }
-                            .padding(12)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .glassCard(cornerRadius: 16)
-                        }
-
-                        if let errorMessage {
-                            Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
-                                .font(.subheadline)
+                    if let duplicateItem {
+                        HStack(spacing: 10) {
+                            Image(systemName: "info.circle.fill")
                                 .foregroundStyle(.orange)
-                                .padding(.horizontal, 4)
+                            Text("链接已在库中：\(duplicateItem.title)")
+                                .font(.caption.weight(.medium))
+                                .lineLimit(1)
                         }
-
-                        if isAnalyzing {
-                            ShimmerSkeletonCard()
-                        } else if parsedMetadata != nil {
-                            previewEditor
-                        }
+                        .padding(12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .memoPlainCard(cornerRadius: MemoGlass.cardRadius)
                     }
-                    .padding(MemoTokens.Space.md)
+
+                    if let errorMessage {
+                        Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
+                            .font(.subheadline)
+                            .foregroundStyle(.orange)
+                            .padding(.horizontal, 4)
+                    }
+
+                    if isAnalyzing {
+                        ShimmerSkeletonCard()
+                    } else if parsedMetadata != nil {
+                        previewEditor
+                    }
                 }
+                .padding(MemoTokens.Space.md)
             }
+            .background(Color(.systemGroupedBackground))
             .navigationTitle("收藏新网站")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

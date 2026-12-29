@@ -1,111 +1,84 @@
 import SwiftUI
 
-/// Lightweight atmospheric background using pure RadialGradients (zero offscreen Gaussian blur cost).
-struct AmbientBackground: View {
-    @Environment(\.colorScheme) private var colorScheme
-    let theme: AppThemeColor
-
-    var body: some View {
-        ZStack {
-            baseColor
-
-            RadialGradient(
-                colors: [
-                    theme.primary.opacity(colorScheme == .dark ? 0.24 : 0.14),
-                    .clear
-                ],
-                center: .init(x: 0.12, y: 0.06),
-                startRadius: 10,
-                endRadius: 340
-            )
-
-            RadialGradient(
-                colors: [
-                    theme.secondary.opacity(colorScheme == .dark ? 0.18 : 0.12),
-                    .clear
-                ],
-                center: .init(x: 0.92, y: 0.22),
-                startRadius: 10,
-                endRadius: 300
-            )
-
-            RadialGradient(
-                colors: [
-                    theme.primary.opacity(colorScheme == .dark ? 0.12 : 0.07),
-                    .clear
-                ],
-                center: .init(x: 0.78, y: 0.92),
-                startRadius: 10,
-                endRadius: 340
-            )
-        }
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
+/// Direct port of LiLite's `NativeGlass` discipline:
+/// Use system optical material on the controls layer, keeping media and reading surfaces plain.
+enum MemoGlass {
+    static var available: Bool {
+        #if compiler(>=6.2)
+        if #available(iOS 26, *) { return true }
+        #endif
+        return false
     }
 
-    private var baseColor: Color {
-        colorScheme == .dark
-            ? Color(red: 0.055, green: 0.062, blue: 0.085)
-            : Color(red: 0.955, green: 0.964, blue: 0.986)
-    }
+    /// Corner radius for content cards (matches LiLite: 18pt).
+    static let cardRadius: CGFloat = 18
+    /// Corner radius for large grouped panels / sheets (matches LiLite: 26pt).
+    static let panelRadius: CGFloat = 26
+    /// Corner radius for thumbnails and small chips (matches LiLite: 10pt).
+    static let thumbRadius: CGFloat = 10
 }
 
-/// High-craft card surface: avoids stacking dozens of live backdrop blurs inside scrolling lists.
-/// Use `liveMaterial: true` ONLY for floating chrome (tab bar, toast, floating pills).
-struct GlassSurfaceModifier: ViewModifier {
-    @Environment(\.colorScheme) private var colorScheme
-    var cornerRadius: CGFloat = MemoTokens.Radius.card
-    var materialOpacity: Double = 0.86
-    var liveMaterial: Bool = false
+private struct MemoGlassSurface<S: Shape>: ViewModifier {
+    let shape: S
+    let interactive: Bool
+    let tint: Color?
+    let fallback: AnyShapeStyle
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
+    @ViewBuilder
     func body(content: Content) -> some View {
-        content
-            .background {
-                if liveMaterial {
-                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .fill(.ultraThinMaterial)
-                        .overlay {
-                            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                                .fill(
-                                    colorScheme == .dark
-                                        ? Color.white.opacity(0.04)
-                                        : Color.white.opacity(0.55)
-                                )
-                        }
-                } else {
-                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .fill(
-                            colorScheme == .dark
-                                ? Color(red: 0.11, green: 0.12, blue: 0.16).opacity(0.92)
-                                : Color.white.opacity(materialOpacity)
-                        )
-                }
+        if reduceTransparency {
+            content.background(.background, in: shape)
+        } else {
+            #if compiler(>=6.2)
+            if #available(iOS 26, *) {
+                content.glassEffect(.regular.tint(tint).interactive(interactive), in: shape)
+            } else if let tint {
+                content.background(tint, in: shape)
+            } else {
+                content.background(fallback, in: shape)
             }
-            .overlay {
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .strokeBorder(
-                        LinearGradient(
-                            colors: [
-                                Color.white.opacity(colorScheme == .dark ? 0.16 : 0.90),
-                                Color.primary.opacity(colorScheme == .dark ? 0.06 : 0.045)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 0.85
-                    )
+            #else
+            if let tint {
+                content.background(tint, in: shape)
+            } else {
+                content.background(fallback, in: shape)
             }
-            .shadow(
-                color: Color.black.opacity(colorScheme == .dark ? 0.24 : 0.045),
-                radius: liveMaterial ? 16 : 10,
-                x: 0,
-                y: liveMaterial ? 8 : 4
-            )
+            #endif
+        }
     }
 }
 
 extension View {
-    func glassCard(cornerRadius: CGFloat = MemoTokens.Radius.card, opacity: Double = 0.88, liveMaterial: Bool = false) -> some View {
-        modifier(GlassSurfaceModifier(cornerRadius: cornerRadius, materialOpacity: opacity, liveMaterial: liveMaterial))
+    func memoGlass<S: Shape>(
+        in shape: S,
+        interactive: Bool = false,
+        tint: Color? = nil,
+        fallback: AnyShapeStyle = AnyShapeStyle(.regularMaterial)
+    ) -> some View {
+        modifier(MemoGlassSurface(shape: shape, interactive: interactive, tint: tint, fallback: fallback))
+    }
+
+    /// Plain, crisp card surface for reading/media lists (keeps GPU usage near zero).
+    func memoPlainCard(cornerRadius: CGFloat = MemoGlass.cardRadius) -> some View {
+        background(
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .fill(Color(.secondarySystemGroupedBackground))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .strokeBorder(Color.primary.opacity(0.055), lineWidth: 0.6)
+        )
+    }
+
+    /// Keep backward-compatibility helper for existing panels.
+    func glassCard(cornerRadius: CGFloat = MemoGlass.cardRadius, opacity: Double = 0.88, liveMaterial: Bool = false) -> some View {
+        Group {
+            if liveMaterial {
+                memoGlass(in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous), interactive: false)
+            } else {
+                memoPlainCard(cornerRadius: cornerRadius)
+            }
+        }
     }
 }

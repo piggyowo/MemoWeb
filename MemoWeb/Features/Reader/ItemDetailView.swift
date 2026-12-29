@@ -25,34 +25,31 @@ struct ItemDetailView: View {
 
     var body: some View {
         NavigationStack {
-            ZStack {
-                AmbientBackground(theme: theme)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    heroCard
 
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 18) {
-                        heroCard
-
-                        Picker("阅读模式", selection: $mode) {
-                            ForEach(ReaderMode.allCases) { m in
-                                Text(m.rawValue).tag(m)
-                            }
+                    Picker("阅读模式", selection: $mode) {
+                        ForEach(ReaderMode.allCases) { m in
+                            Text(m.rawValue).tag(m)
                         }
-                        .pickerStyle(.segmented)
-
-                        if mode == .summary {
-                            summaryCard
-                            if !item.keyPoints.isEmpty { keyPointsCard }
-                            notesCard
-                        } else {
-                            readerBodyCard
-                        }
-
-                        actionBar
                     }
-                    .padding(MemoTokens.Space.md)
-                    .padding(.bottom, 26)
+                    .pickerStyle(.segmented)
+
+                    if mode == .summary {
+                        summaryCard
+                        if !item.keyPoints.isEmpty { keyPointsCard }
+                        notesCard
+                    } else {
+                        readerBodyCard
+                    }
+
+                    actionBar
                 }
+                .padding(MemoTokens.Space.md)
+                .padding(.bottom, 26)
             }
+            .background(Color(.systemGroupedBackground))
             .navigationTitle("卡片详情")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

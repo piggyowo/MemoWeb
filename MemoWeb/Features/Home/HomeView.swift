@@ -55,9 +55,7 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 20) {
-                    heroHeader
-
+                LazyVStack(alignment: .leading, spacing: 18) {
                     if searchText.isEmpty && !reviewItems.isEmpty {
                         reviewCarousel
                     }
@@ -109,9 +107,22 @@ struct HomeView: View {
                 }
                 .padding(.top, 8)
             }
-            .background(Color.clear)
-            .navigationBarTitleDisplayMode(.inline)
+            .background(Color(.systemGroupedBackground))
+            .navigationTitle("MemoWeb")
+            .navigationBarTitleDisplayMode(.large)
             .searchable(text: $searchText, prompt: "搜索标题、摘要、标签或网站…")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        Haptics.medium()
+                        showAddSheet = true
+                    } label: {
+                        Image(systemName: "plus")
+                            .font(.system(size: 16, weight: .semibold))
+                    }
+                    .accessibilityLabel("收藏新网站")
+                }
+            }
             .sheet(item: $selectedItem) { item in
                 ItemDetailView(item: item, theme: theme)
             }
