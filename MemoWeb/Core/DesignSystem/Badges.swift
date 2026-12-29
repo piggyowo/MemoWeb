@@ -1,46 +1,4 @@
 import SwiftUI
-import UIKit
-
-enum Haptics {
-    static func light() {
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
-    }
-
-    static func medium() {
-        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-    }
-
-    static func success() {
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
-    }
-
-    static func warning() {
-        UINotificationFeedbackGenerator().notificationOccurred(.warning)
-    }
-}
-
-struct GlassCardModifier: ViewModifier {
-    var cornerRadius: CGFloat = 20
-
-    func body(content: Content) -> some View {
-        content
-            .background(
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(Color(.secondarySystemGroupedBackground))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(0.06), lineWidth: 0.8)
-            )
-            .shadow(color: Color.black.opacity(0.045), radius: 12, x: 0, y: 5)
-    }
-}
-
-extension View {
-    func memoCard(cornerRadius: CGFloat = 20) -> some View {
-        modifier(GlassCardModifier(cornerRadius: cornerRadius))
-    }
-}
 
 struct TypeBadge: View {
     let type: WebItemType
@@ -49,13 +7,13 @@ struct TypeBadge: View {
     var body: some View {
         HStack(spacing: 4) {
             Image(systemName: type.systemImage)
-                .font(.system(size: compact ? 9 : 10, weight: .semibold))
+                .font(.system(size: compact ? 9.5 : 10.5, weight: .semibold))
             Text(type.label)
-                .font(.system(size: compact ? 10 : 11, weight: .semibold))
+                .font(.system(size: compact ? 10.5 : 11.5, weight: .semibold))
         }
         .foregroundStyle(type.tintColor)
-        .padding(.horizontal, compact ? 7 : 9)
-        .padding(.vertical, compact ? 3 : 4)
+        .padding(.horizontal, compact ? 8 : 10)
+        .padding(.vertical, compact ? 3.5 : 4.5)
         .background(
             Capsule()
                 .fill(type.tintColor.opacity(0.14))
@@ -66,12 +24,12 @@ struct TypeBadge: View {
 struct FaviconBadge: View {
     let urlString: String?
     let fallbackType: WebItemType
-    var size: CGFloat = 34
+    var size: CGFloat = 38
 
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
-                .fill(fallbackType.tintColor.opacity(0.12))
+                .fill(fallbackType.tintColor.opacity(0.13))
 
             if let urlString, let url = URL(string: urlString) {
                 AsyncImage(url: url) { phase in
@@ -95,5 +53,23 @@ struct FaviconBadge: View {
         }
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: size * 0.28, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
+                .strokeBorder(Color.primary.opacity(0.06), lineWidth: 0.6)
+        )
+    }
+}
+
+struct TagPill: View {
+    let title: String
+    var tint: Color = .secondary
+
+    var body: some View {
+        Text("#\(title)")
+            .font(.system(size: 11.5, weight: .medium))
+            .foregroundStyle(tint)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 4)
+            .background(Capsule().fill(tint.opacity(0.10)))
     }
 }

@@ -3,32 +3,56 @@ import SwiftData
 import SafariServices
 import UIKit
 
+enum ReaderMode: String, CaseIterable, Identifiable {
+    case summary = "卡片摘要"
+    case reader = "纯净正文"
+
+    var id: String { rawValue }
+}
+
 struct ItemDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Environment(\.openURL) private var openURL
+    @EnvironmentObject private var toastCenter: ToastCenter
 
     @Bindable var item: WebItem
+    let theme: AppThemeColor
+
+    @State private var mode: ReaderMode = .summary
     @State private var showSafari = false
     @State private var isResummarizing = false
-    @State private var copiedToast = false
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    heroHeader
-                    summaryCard
-                    if !item.keyPoints.isEmpty {
-                        keyPointsCard
+            ZStack {
+                AmbientBackground(theme: theme)
+
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 18) {
+                        heroCard
+
+                        Picker("阅读模式", selection: $mode) {
+                            ForEach(ReaderMode.allCases) { m in
+                                Text(m.rawValue).tag(m)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+
+                        if mode == .summary {
+                            summaryCard
+                            if !item.keyPoints.isEmpty { keyPointsCard }
+                            notesCard
+                        } else {
+                            readerBodyCard
+                        }
+
+                        actionBar
                     }
-                    notesCard
-                    actionBar
+                    .padding(MemoTokens.Space.md)
+                    .padding(.bottom, 26)
                 }
-                .padding(16)
-                .padding(.bottom, 24)
             }
-            .background(Color(.systemGroupedBackground))
             .navigationTitle("卡片详情")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -47,39 +71,26 @@ struct ItemDetailView: View {
                         try? modelContext.save()
                         dismiss()
                     }
-                    .fontWeight(.semibold)
+                    .fontWeight(.bold)
                 }
             }
             .sheet(isPresented: $showSafari) {
                 if let url = item.url {
-                    SafariWebView(url: url)
-                        .ignoresSafeArea()
-                }
-            }
-            .overlay(alignment: .top) {
-                if copiedToast {
-                    Text("已复制链接")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 8)
-                        .background(Capsule().fill(Color.black.opacity(0.78)))
-                        .padding(.top, 12)
-                        .transition(.move(edge: .top).combined(with: .opacity))
+                    SafariWebView(url: url).ignoresSafeArea()
                 }
             }
         }
     }
 
-    private var heroHeader: some View {
+    private var heroCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if let imageURL = item.imageURLString, let url = URL(string: imageURL) {
+            if let img = item.imageURLString, let url = URL(string: img) {
                 AsyncImage(url: url) { phase in
                     if case .success(let image) = phase {
                         image
                             .resizable()
                             .scaledToFill()
-                            .frame(height: 190)
+                            .frame(height: 196)
                             .frame(maxWidth: .infinity)
                             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                     }
@@ -87,11 +98,10 @@ struct ItemDetailView: View {
             }
 
             HStack(spacing: 10) {
-                FaviconBadge(urlString: item.faviconURLString, fallbackType: item.itemType, size: 32)
+                FaviconBadge(urlString: item.faviconURLString, fallbackType: item.itemType, size: 34)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.domain)
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(.primary)
                     Text("收藏于 \(item.formattedDate) · 约 \(item.readingMinutes) 分钟")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
@@ -102,26 +112,20 @@ struct ItemDetailView: View {
 
             Text(item.title)
                 .font(.title3.weight(.bold))
-                .foregroundStyle(.primary)
                 .textSelection(.enabled)
 
             if !item.tags.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
+                    HStack(spacing: 6) {
                         ForEach(item.tags, id: \.self) { tag in
-                            Text("#\(tag)")
-                                .font(.caption.weight(.medium))
-                                .foregroundStyle(item.itemType.tintColor)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 5)
-                                .background(Capsule().fill(item.itemType.tintColor.opacity(0.12)))
+                            TagPill(title: tag, tint: item.itemType.tintColor)
                         }
                     }
                 }
             }
         }
-        .padding(16)
-        .memoCard()
+        .padding(18)
+        .glassCard()
     }
 
     private var summaryCard: some View {
@@ -135,8 +139,7 @@ struct ItemDetailView: View {
                     Task { await resummarize() }
                 } label: {
                     if isResummarizing {
-                        ProgressView()
-                            .controlSize(.small)
+                        ProgressView().controlSize(.small)
                     } else {
                         Label("重新总结", systemImage: "arrow.clockwise")
                             .font(.caption.weight(.semibold))
@@ -147,12 +150,11 @@ struct ItemDetailView: View {
 
             Text(item.oneLineSummary)
                 .font(.body)
-                .lineSpacing(4)
-                .foregroundStyle(.primary)
+                .lineSpacing(5)
                 .textSelection(.enabled)
         }
-        .padding(16)
-        .memoCard()
+        .padding(18)
+        .glassCard()
     }
 
     private var keyPointsCard: some View {
@@ -170,18 +172,48 @@ struct ItemDetailView: View {
                         .background(Circle().fill(item.itemType.tintColor))
                     Text(point)
                         .font(.subheadline)
-                        .lineSpacing(3)
-                        .foregroundStyle(.primary)
+                        .lineSpacing(4)
                 }
             }
         }
-        .padding(16)
-        .memoCard()
+        .padding(18)
+        .glassCard()
+    }
+
+    private var readerBodyCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if item.cleanBodyText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                VStack(spacing: 12) {
+                    Image(systemName: "doc.plaintext")
+                        .font(.system(size: 30))
+                        .foregroundStyle(.tertiary)
+                    Text("暂时没有缓存的纯净正文")
+                        .font(.subheadline.weight(.semibold))
+                    Text("可以点右上角「重新总结」尝试重新提取，或直接用内置 Safari 打开原网页。")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 28)
+            } else {
+                ForEach(item.cleanBodyText.components(separatedBy: "\n\n"), id: \.self) { para in
+                    if !para.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        Text(para)
+                            .font(.system(size: 16))
+                            .lineSpacing(6.5)
+                            .textSelection(.enabled)
+                    }
+                }
+            }
+        }
+        .padding(20)
+        .glassCard()
     }
 
     private var notesCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Label("我的随手笔记", systemImage: "pencil.line")
+            Label("随手笔记", systemImage: "pencil.line")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.secondary)
 
@@ -189,10 +221,10 @@ struct ItemDetailView: View {
                 .frame(minHeight: 88)
                 .scrollContentBackground(.hidden)
                 .padding(10)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Color(.tertiarySystemFill)))
+                .background(RoundedRectangle(cornerRadius: 13).fill(Color.primary.opacity(0.055)))
         }
-        .padding(16)
-        .memoCard()
+        .padding(18)
+        .glassCard()
     }
 
     private var actionBar: some View {
@@ -203,51 +235,48 @@ struct ItemDetailView: View {
             } label: {
                 Label("沉浸打开原网页", systemImage: "safari.fill")
                     .font(.headline)
+                    .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 13)
+                    .padding(.vertical, 14)
+                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(theme.gradient))
             }
-            .buttonStyle(.borderedProminent)
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .buttonStyle(ScalePressButtonStyle())
 
             HStack(spacing: 10) {
                 Button {
                     Haptics.success()
                     item.isRead.toggle()
                     try? modelContext.save()
+                    toastCenter.show(item.isRead ? "已标记已读" : "已标回未读", icon: "checkmark.circle.fill")
                 } label: {
                     Label(item.isRead ? "标为未读" : "标为已读", systemImage: item.isRead ? "circle" : "checkmark.circle.fill")
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 11)
+                        .padding(.vertical, 12)
                 }
-                .buttonStyle(.bordered)
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .glassCard(cornerRadius: 14, opacity: 0.65)
+                .buttonStyle(ScalePressButtonStyle(scale: 0.96))
 
                 Button {
                     UIPasteboard.general.string = item.urlString
                     Haptics.light()
-                    withAnimation { copiedToast = true }
-                    Task {
-                        try? await Task.sleep(for: .seconds(1.6))
-                        withAnimation { copiedToast = false }
-                    }
+                    toastCenter.show("已复制网页链接", icon: "doc.on.doc.fill", duration: 1.8)
                 } label: {
                     Label("复制链接", systemImage: "doc.on.doc")
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 11)
+                        .padding(.vertical, 12)
                 }
-                .buttonStyle(.bordered)
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .glassCard(cornerRadius: 14, opacity: 0.65)
+                .buttonStyle(ScalePressButtonStyle(scale: 0.96))
 
                 if let url = item.url {
                     ShareLink(item: url) {
                         Image(systemName: "square.and.arrow.up")
                             .font(.subheadline.weight(.semibold))
-                            .frame(width: 46, height: 42)
+                            .frame(width: 48, height: 44)
                     }
-                    .buttonStyle(.bordered)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .glassCard(cornerRadius: 14, opacity: 0.65)
                 }
             }
 
@@ -272,22 +301,21 @@ struct ItemDetailView: View {
             item.oneLineSummary = result.oneLineSummary
             item.keyPoints = result.keyPoints
             if !result.tags.isEmpty { item.tags = result.tags }
-            if let minutes = result.readingMinutes { item.readingMinutes = minutes }
+            if let m = result.readingMinutes { item.readingMinutes = m }
+            if !meta.cleanReadableText.isEmpty { item.cleanBodyText = meta.cleanReadableText }
             try? modelContext.save()
             Haptics.success()
+            toastCenter.show("已重新生成摘要与正文", icon: "sparkles")
         }
     }
 }
 
 struct SafariWebView: UIViewControllerRepresentable {
     let url: URL
-
     func makeUIViewController(context: Context) -> SFSafariViewController {
         let controller = SFSafariViewController(url: url)
-        controller.preferredControlTintColor = .systemBlue
         controller.dismissButtonStyle = .close
         return controller
     }
-
     func updateUIViewController(_ uiViewController: SFSafariViewController, context: Context) {}
 }

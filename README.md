@@ -2,40 +2,37 @@
 
 > 把每一个曾经打动你的网页，变成随时愿意重新翻开的卡片。
 
-MemoWeb 是一款面向 iOS 17+ 的原生 SwiftUI 个人网页知识库应用。灵感来源于轻哩（LiLite）的原生流畅质感：克制、清爽、顺手、好看。
+MemoWeb 是一款面向 iOS 17+ 的原生 SwiftUI 个人网页知识库应用，采用**悬浮毛玻璃（Liquid Glass）视觉语言 + 模块化长期维护架构**。
 
-## 核心功能
+## 核心亮点（v2.0.0）
 
-- **自适应智能卡片**：自动识别并切换 5 种专属卡片样式（`文章` / `工具` / `视频` / `设计` / `开源`）。
-- **今日重温**：每天从你的未读库里捞出最久未看的内容，告别“存了吃灰”。
-- **一键抓取与 AI 总结**：粘贴链接自动抓标题、封面、描述、正文与站点图标；支持配置任意 OpenAI 兼容 API（OpenAI、DeepSeek、Gemini 兼容端点、硅基流动等）提炼**一句话核心 + 3 个要点 + 自动标签**，留空也能使用内置智能规则。
-- **沉浸阅读与随手笔记**：内置 `SFSafariViewController` 打开原网页、复制、分享、收藏、已读归档与个人笔记。
-- **本地存储与备份**：基于 `SwiftData` 持久化，支持一键导出 JSON 备份，5 套主题色 + 深浅色模式自适应。
+- **悬浮毛玻璃壳 & 氛围背景**：自定义 `FloatingTabBar`（`matchedGeometryEffect` 滑动胶囊 + 内置 `+` 按钮）与随主题色过渡的多层 `AmbientBackground`。
+- **5 套差异化编辑感卡片**：自动识别 `文章` / `工具` / `视频` / `设计` / `开源`，并针对每种类型定制排版重心。
+- **细腻微交互**：按压缩放回弹（`ScalePressButtonStyle`）、网页抓取骨架屏（`ShimmerSkeletonCard`）、归档/删除/已读一键**撤销 Toast**。
+- **URL 规范化 + 纯净阅读器**：自动剔除追踪参数与重复检测；详情页支持「卡片摘要 / 纯净正文 / 内置 Safari」无缝切换。
+- **OpenAI 兼容 AI 摘要**：支持 OpenAI、DeepSeek、Gemini 兼容端点、硅基流动等；未填写 API Key 时使用内置智能规则兜底。
+- **完整双向备份**：基于 `SwiftData` 本地持久化，支持 JSON **导出 + 导入**自动去重。
 
-## 云端编译（GitHub Actions）
-
-仓库已内置 `.github/workflows/build-ipa.yml`：
-- 推送到 `main` 分支或手动触发 `workflow_dispatch` 后，GitHub Actions 会在云端 `macos-15` 上使用 XcodeGen 生成工程并编译未签名安装包 `MemoWeb-unsigned.ipa`。
-- 前往仓库 **Actions → 最新成功构建 → Artifacts** 即可下载 `MemoWeb-unsigned-ipa`，使用 SideStore / AltStore / Sideloadly / TrollStore 等侧载工具安装到 iPhone。
-- 推送 `v*` 标签（如 `v1.0.0`）时会自动创建 Release 并附上 IPA。
-
-## 目录结构
+## 工程结构
 
 ```text
 MemoWeb/
-├── MemoWebApp.swift            # 应用入口与 SwiftData 容器
-├── Models/WebItem.swift        # 数据模型、内容类型与主题枚举
-├── Services/
-│   ├── MetadataService.swift   # 网页元数据抓取与类型识别
-│   ├── AIService.swift         # OpenAI 兼容摘要引擎 + 本地兜底规则
-│   └── SampleData.swift        # 首次启动示例卡片
-├── Views/
-│   ├── MainTabView.swift       # 三栏导航与悬浮添加按钮
-│   ├── HomeView.swift          # 发现页、今日重温、搜索与筛选
-│   ├── AddLinkSheet.swift      # 粘贴链接、自动预览与微调
-│   ├── ItemDetailView.swift    # 卡片详情、笔记与 Safari 内置浏览
-│   ├── CollectionsView.swift   # 智能合集、类型网格与标签云
-│   ├── SettingsView.swift      # 主题外观、AI 配置与 JSON 备份
-│   └── Components/             # 自适应卡片与设计系统组件
-└── Assets.xcassets/            # AppIcon 与 AccentColor
+├── App/MemoWebApp.swift                  # 入口、容器、全局主题与 Toast 挂载
+├── Core/
+│   ├── DesignSystem/                     # Token、氛围背景、悬浮导航、动效与徽章
+│   └── Persistence/WebItem.swift         # SwiftData 模型与导入/导出 DTO
+├── Services/                             # MetadataService / AIService / BackupService / SampleData
+├── Features/
+│   ├── Home/                             # 发现页、今日重温与 5 类自适应卡片
+│   ├── Capture/                          # 添加链接、骨架屏与重复提示
+│   ├── Reader/                           # 详情、纯净正文阅读器与 Safari
+│   ├── Collections/                      # 状态概览、类型宫格与标签云
+│   └── Settings/                         # 主题外观、AI 配置与双向 JSON 备份
+└── Assets.xcassets/
 ```
+
+## 下载与安装
+
+前往 **[Releases](https://github.com/piggyowo/MemoWeb/releases)** 直接下载最新 `MemoWeb-unsigned.ipa`，使用 SideStore / AltStore / Sideloadly / TrollStore 安装到 iPhone（iOS 17+）。
+
+更新记录见 [CHANGELOG.md](./CHANGELOG.md)。

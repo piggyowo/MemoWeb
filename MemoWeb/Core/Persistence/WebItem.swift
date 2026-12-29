@@ -32,21 +32,21 @@ enum WebItemType: String, Codable, CaseIterable, Identifiable {
 
     var tintColor: Color {
         switch self {
-        case .article: return Color(red: 0.24, green: 0.49, blue: 0.96)
-        case .tool: return Color(red: 0.08, green: 0.66, blue: 0.54)
-        case .video: return Color(red: 0.93, green: 0.32, blue: 0.42)
-        case .design: return Color(red: 0.58, green: 0.38, blue: 0.96)
-        case .repo: return Color(red: 0.94, green: 0.55, blue: 0.16)
+        case .article: return Color(red: 0.22, green: 0.49, blue: 0.96)
+        case .tool: return Color(red: 0.07, green: 0.65, blue: 0.52)
+        case .video: return Color(red: 0.93, green: 0.30, blue: 0.43)
+        case .design: return Color(red: 0.56, green: 0.36, blue: 0.96)
+        case .repo: return Color(red: 0.93, green: 0.53, blue: 0.14)
         }
     }
 
     var subtitlePlaceholder: String {
         switch self {
-        case .article: return "长文 / 教程 / 资讯"
-        case .tool: return "实用工具 / 效率网站"
-        case .video: return "视频 / 播客 / 演讲"
-        case .design: return "灵感 / 视觉 / 作品集"
-        case .repo: return "开源项目 / 技术栈"
+        case .article: return "长文 · 教程 · 资讯"
+        case .tool: return "工具 · 效率 · 导航"
+        case .video: return "视频 · 播客 · 演讲"
+        case .design: return "灵感 · 视觉 · 作品"
+        case .repo: return "开源 · 代码 · 仓库"
         }
     }
 }
@@ -65,6 +65,7 @@ final class WebItem {
     var faviconURLString: String?
     var readingMinutes: Int
     var personalNote: String
+    var cleanBodyText: String = ""
     var isRead: Bool
     var isFavorite: Bool
     var isArchived: Bool
@@ -84,6 +85,7 @@ final class WebItem {
         faviconURLString: String? = nil,
         readingMinutes: Int = 3,
         personalNote: String = "",
+        cleanBodyText: String = "",
         isRead: Bool = false,
         isFavorite: Bool = false,
         isArchived: Bool = false,
@@ -102,6 +104,7 @@ final class WebItem {
         self.faviconURLString = faviconURLString
         self.readingMinutes = readingMinutes
         self.personalNote = personalNote
+        self.cleanBodyText = cleanBodyText
         self.isRead = isRead
         self.isFavorite = isFavorite
         self.isArchived = isArchived
@@ -136,7 +139,7 @@ final class WebItem {
     }
 }
 
-struct WebItemExportDTO: Codable {
+struct WebItemDTO: Codable {
     var urlString: String
     var domain: String
     var title: String
@@ -148,6 +151,7 @@ struct WebItemExportDTO: Codable {
     var faviconURLString: String?
     var readingMinutes: Int
     var personalNote: String
+    var cleanBodyText: String?
     var isRead: Bool
     var isFavorite: Bool
     var isArchived: Bool
@@ -165,6 +169,7 @@ struct WebItemExportDTO: Codable {
         self.faviconURLString = item.faviconURLString
         self.readingMinutes = item.readingMinutes
         self.personalNote = item.personalNote
+        self.cleanBodyText = item.cleanBodyText
         self.isRead = item.isRead
         self.isFavorite = item.isFavorite
         self.isArchived = item.isArchived
@@ -184,64 +189,11 @@ struct WebItemExportDTO: Codable {
             faviconURLString: faviconURLString,
             readingMinutes: readingMinutes,
             personalNote: personalNote,
+            cleanBodyText: cleanBodyText ?? "",
             isRead: isRead,
             isFavorite: isFavorite,
             isArchived: isArchived,
             createdAt: createdAt
         )
-    }
-}
-
-enum AppThemeColor: String, CaseIterable, Identifiable {
-    case ocean
-    case indigo
-    case emerald
-    case rose
-    case amber
-
-    var id: String { rawValue }
-
-    var label: String {
-        switch self {
-        case .ocean: return "晴空蓝"
-        case .indigo: return "暮光紫"
-        case .emerald: return "薄荷绿"
-        case .rose: return "绯樱粉"
-        case .amber: return "琥珀橙"
-        }
-    }
-
-    var color: Color {
-        switch self {
-        case .ocean: return Color(red: 0.23, green: 0.48, blue: 0.96)
-        case .indigo: return Color(red: 0.42, green: 0.36, blue: 0.95)
-        case .emerald: return Color(red: 0.08, green: 0.65, blue: 0.52)
-        case .rose: return Color(red: 0.92, green: 0.31, blue: 0.46)
-        case .amber: return Color(red: 0.94, green: 0.55, blue: 0.14)
-        }
-    }
-}
-
-enum AppearanceMode: String, CaseIterable, Identifiable {
-    case system
-    case light
-    case dark
-
-    var id: String { rawValue }
-
-    var label: String {
-        switch self {
-        case .system: return "跟随系统"
-        case .light: return "浅色"
-        case .dark: return "深色"
-        }
-    }
-
-    var colorScheme: ColorScheme? {
-        switch self {
-        case .system: return nil
-        case .light: return .light
-        case .dark: return .dark
-        }
     }
 }

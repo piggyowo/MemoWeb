@@ -1,0 +1,24 @@
+# Changelog
+
+All notable changes to MemoWeb will be documented in this file.
+
+## [2.0.0] - 2026-12-29
+
+### Added
+- **Liquid Glass 设计系统**（`Core/DesignSystem`）：统一 Token、多层氛围渐变背景（`AmbientBackground`）、高光描边毛玻璃卡片（`glassCard`）。
+- **悬浮毛玻璃胶囊导航栏**（`FloatingTabBar`）：`matchedGeometryEffect` 滑动高亮胶囊 + 内置主题渐变 `+` 添加按钮。
+- **按压回弹与骨架屏**：全局 `ScalePressButtonStyle` 微动效、`ShimmerSkeletonCard` 抓取加载动画。
+- **撤销式 Toast 中心**（`ToastCenter`）：标记已读、归档、删除后弹出底部毛玻璃提示条，支持一键撤销。
+- **URL 规范化与去重**：自动清理 `utm_*`、`spm`、`fbclid`、`vd_source` 等追踪参数，添加前提示重复链接。
+- **纯净正文阅读器**：详情页新增「卡片摘要 / 纯净正文」分段切换，保留去噪后的分段正文供沉浸阅读。
+- **JSON 双向备份**（`BackupService`）：支持导出 + 粘贴 JSON 导入恢复并自动去重。
+- **5 套主题色渐变方案**：晴空海浪、暮光紫雾、森林薄荷、琥珀暖阳、极简石墨。
+
+### Changed
+- **模块化目录重构**：拆分 `App / Core / Services / Features` 清晰分层，为长期维护（Share Extension / WebDAV / Android 互通）打下基础。
+- **CI 防重复队列**：GitHub Actions 工作流加入 `concurrency`，自动取消同一分支上的旧排队任务。
+
+## [1.0.0] - 2026-12-29
+
+### Added
+- 首个公开可运行 SwiftUI iOS 版本：自适应 5 类网站卡片、今日重温、AI 兼容摘要、合集标签与基础设置页。

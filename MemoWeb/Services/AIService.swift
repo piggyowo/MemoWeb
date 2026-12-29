@@ -21,11 +21,11 @@ struct AIConfig {
     }
 
     static func load() -> AIConfig {
-        let defaults = UserDefaults.standard
+        let d = UserDefaults.standard
         return AIConfig(
-            baseURL: defaults.string(forKey: "ai_base_url") ?? "https://api.openai.com/v1",
-            apiKey: defaults.string(forKey: "ai_api_key") ?? "",
-            model: defaults.string(forKey: "ai_model") ?? "gpt-4o-mini"
+            baseURL: d.string(forKey: "ai_base_url") ?? "https://api.openai.com/v1",
+            apiKey: d.string(forKey: "ai_api_key") ?? "",
+            model: d.string(forKey: "ai_model") ?? "gpt-4o-mini"
         )
     }
 }
@@ -34,18 +34,14 @@ actor AIService {
     static let shared = AIService()
 
     func summarize(metadata: PageMetadata, config: AIConfig = AIConfig.load()) async -> AISummaryResult {
-        if config.isConfigured {
-            if let remote = try? await callOpenAICompatible(metadata: metadata, config: config) {
-                return remote
-            }
+        if config.isConfigured, let remote = try? await callOpenAICompatible(metadata: metadata, config: config) {
+            return remote
         }
         return fallbackSummarize(metadata: metadata)
     }
 
     func testConnection(config: AIConfig) async throws -> String {
-        guard let endpoint = chatEndpoint(from: config.baseURL) else {
-            throw URLError(.badURL)
-        }
+        guard let endpoint = chatEndpoint(from: config.baseURL) else { throw URLError(.badURL) }
         var request = URLRequest(url: endpoint)
         request.httpMethod = "POST"
         request.timeoutInterval = 15
@@ -54,36 +50,29 @@ actor AIService {
 
         let payload: [String: Any] = [
             "model": config.model.trimmingCharacters(in: .whitespacesAndNewlines),
-            "messages": [
-                ["role": "user", "content": "Reply with OK only."]
-            ],
-            "max_tokens": 10
+            "messages": [["role": "user", "content": "Reply OK only."]],
+            "max_tokens": 8
         ]
         request.httpBody = try JSONSerialization.data(withJSONObject: payload)
 
         let (data, response) = try await URLSession.shared.data(for: request)
-        guard let http = response as? HTTPURLResponse else {
-            throw URLError(.badServerResponse)
-        }
+        guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
         guard (200...299).contains(http.statusCode) else {
             let body = String(data: data, encoding: .utf8) ?? ""
             throw NSError(domain: "AIService", code: http.statusCode, userInfo: [
-                NSLocalizedDescriptionKey: "接口返回 HTTP \(http.statusCode)：\(body.prefix(120))"
+                NSLocalizedDescriptionKey: "HTTP \(http.statusCode)：\(body.prefix(100))"
             ])
         }
         return "连接成功！"
     }
 
     private func callOpenAICompatible(metadata: PageMetadata, config: AIConfig) async throws -> AISummaryResult {
-        guard let endpoint = chatEndpoint(from: config.baseURL) else {
-            throw URLError(.badURL)
-        }
-
+        guard let endpoint = chatEndpoint(from: config.baseURL) else { throw URLError(.badURL) }
         let prompt = """
-        你是一个个人网页知识库助手。请根据以下网页信息，用简洁、自然、像杂志编辑一样的中文总结。
-        只返回严格的 JSON 对象，不要包含 Markdown 代码块或多余解释：
+        你是一个精致的个人网页知识库编辑。请用简洁自然的中文提炼以下网页。
+        严格只返回 JSON 对象（不要 Markdown 代码块）：
         {
-          "title": "精炼标题（可沿用原标题）",
+          "title": "精炼标题",
           "type": "article | tool | video | design | repo",
           "oneLineSummary": "一句话核心价值（20-45字）",
           "keyPoints": ["要点1", "要点2", "要点3"],
@@ -91,20 +80,20 @@ actor AIService {
           "readingMinutes": 3
         }
 
-        网页链接：\(metadata.normalizedURL)
+        链接：\(metadata.normalizedURL)
         域名：\(metadata.domain)
         标题：\(metadata.title)
         描述：\(metadata.description)
-        正文节选：\(String(metadata.bodyExcerpt.prefix(2000)))
+        正文：\(String(metadata.bodyExcerpt.prefix(2000)))
         """
 
         let payload: [String: Any] = [
             "model": config.model.trimmingCharacters(in: .whitespacesAndNewlines),
             "messages": [
-                ["role": "system", "content": "你只输出合法 JSON，不输出任何多余文字。"],
+                ["role": "system", "content": "只输出合法 JSON。"],
                 ["role": "user", "content": prompt]
             ],
-            "temperature": 0.4
+            "temperature": 0.35
         ]
 
         var request = URLRequest(url: endpoint)
@@ -118,113 +107,87 @@ actor AIService {
         guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
             throw URLError(.badServerResponse)
         }
-
         guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               let choices = json["choices"] as? [[String: Any]],
               let message = choices.first?["message"] as? [String: Any],
               let rawContent = message["content"] as? String else {
             throw URLError(.cannotParseResponse)
         }
-
-        let cleanedJSON = stripCodeFences(rawContent)
-        guard let contentData = cleanedJSON.data(using: .utf8) else {
-            throw URLError(.cannotParseResponse)
-        }
+        let cleaned = stripCodeFences(rawContent)
+        guard let contentData = cleaned.data(using: .utf8) else { throw URLError(.cannotParseResponse) }
         return try JSONDecoder().decode(AISummaryResult.self, from: contentData)
     }
 
     private func chatEndpoint(from baseURL: String) -> URL? {
         var trimmed = baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
         while trimmed.hasSuffix("/") { trimmed.removeLast() }
-        if trimmed.hasSuffix("/chat/completions") {
-            return URL(string: trimmed)
-        }
-        if trimmed.hasSuffix("/v1") {
-            return URL(string: "\(trimmed)/chat/completions")
-        }
+        if trimmed.hasSuffix("/chat/completions") { return URL(string: trimmed) }
+        if trimmed.hasSuffix("/v1") { return URL(string: "\(trimmed)/chat/completions") }
         return URL(string: "\(trimmed)/v1/chat/completions")
     }
 
     private func stripCodeFences(_ text: String) -> String {
-        var output = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if output.hasPrefix("```") {
-            if let firstNewline = output.firstIndex(of: "\n") {
-                output = String(output[output.index(after: firstNewline)...])
-            }
-            if output.hasSuffix("```") {
-                output = String(output.dropLast(3))
-            }
+        var out = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if out.hasPrefix("```") {
+            if let nl = out.firstIndex(of: "\n") { out = String(out[out.index(after: nl)...]) }
+            if out.hasSuffix("```") { out = String(out.dropLast(3)) }
         }
-        return output.trimmingCharacters(in: .whitespacesAndNewlines)
+        return out.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     func fallbackSummarize(metadata: PageMetadata) -> AISummaryResult {
         let baseSummary: String
         if !metadata.description.isEmpty {
-            baseSummary = String(metadata.description.prefix(90))
+            baseSummary = String(metadata.description.prefix(96))
         } else if !metadata.bodyExcerpt.isEmpty {
-            baseSummary = String(metadata.bodyExcerpt.prefix(90)) + "…"
+            baseSummary = String(metadata.bodyExcerpt.prefix(96)) + "…"
         } else {
-            baseSummary = "来自 \(metadata.domain) 的\(metadata.guessedType.label)收藏，打开可查看完整内容。"
+            baseSummary = "来自 \(metadata.domain) 的\(metadata.guessedType.label)收藏，打开即可继续阅读。"
         }
 
         var points: [String] = []
-        let sourceText = metadata.bodyExcerpt.isEmpty ? metadata.description : metadata.bodyExcerpt
-        let sentences = sourceText
+        let source = metadata.bodyExcerpt.isEmpty ? metadata.description : metadata.bodyExcerpt
+        let sentences = source
             .components(separatedBy: CharacterSet(charactersIn: "。！？!?;\n"))
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { $0.count >= 16 && $0.count <= 90 }
+            .filter { $0.count >= 16 && $0.count <= 92 }
 
         for sentence in sentences {
             if points.count >= 3 { break }
-            if !points.contains(sentence) {
-                points.append(sentence)
-            }
+            if !points.contains(sentence) { points.append(sentence) }
         }
 
         if points.isEmpty {
             points = [
                 "来源站点：\(metadata.domain)",
-                "自动识别为「\(metadata.guessedType.label)」类型卡片",
-                "在设置中填写 AI API Key 后可开启深度总结"
+                "自动归类为「\(metadata.guessedType.label)」",
+                "填写 AI API Key 后可开启深度要点总结"
             ]
         }
 
         var tags: [String] = [metadata.guessedType.label]
-        let domainParts = metadata.domain.split(separator: ".")
-        if let first = domainParts.first, first.count >= 2 && first.count <= 16 {
+        if let first = metadata.domain.split(separator: ".").first, first.count >= 2 && first.count <= 16 {
             tags.append(String(first).capitalized)
         }
-        let keywordMap: [(String, String)] = [
-            ("swift", "Swift"),
-            ("ios", "iOS"),
-            ("android", "Android"),
-            ("ai", "AI"),
-            ("llm", "AI"),
-            ("design", "设计"),
-            ("ui", "UI/UX"),
-            ("react", "前端"),
-            ("python", "Python"),
-            ("开源", "开源"),
-            ("教程", "教程"),
-            ("工具", "效率工具")
+        let map: [(String, String)] = [
+            ("swift", "Swift"), ("ios", "iOS"), ("android", "Android"),
+            ("ai", "AI"), ("design", "设计"), ("ui", "UI/UX"),
+            ("github", "开源"), ("python", "Python"), ("react", "前端"),
+            ("工具", "效率工具"), ("教程", "教程")
         ]
-        let lowerCombined = "\(metadata.title) \(metadata.description) \(metadata.domain)".lowercased()
-        for (keyword, tag) in keywordMap where lowerCombined.contains(keyword) {
-            if !tags.contains(tag) && tags.count < 4 {
-                tags.append(tag)
-            }
+        let lower = "\(metadata.title) \(metadata.description) \(metadata.domain)".lowercased()
+        for (k, v) in map where lower.contains(k) && !tags.contains(v) && tags.count < 4 {
+            tags.append(v)
         }
 
-        let estimatedMinutes = max(1, min(15, metadata.bodyExcerpt.count / 350))
-
+        let minutes = metadata.guessedType == .tool ? 1 : max(1, min(15, metadata.cleanReadableText.count / 350))
         return AISummaryResult(
             title: metadata.title,
             type: metadata.guessedType.rawValue,
             oneLineSummary: baseSummary,
             keyPoints: points,
             tags: tags,
-            readingMinutes: metadata.guessedType == .tool ? 1 : estimatedMinutes
+            readingMinutes: minutes
         )
     }
 }
